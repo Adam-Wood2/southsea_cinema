@@ -45,7 +45,8 @@ ButtonStyle cinemaButtonStyle = ButtonStyle(
 );
 
 ButtonStyle cinemaButtonStyleSquare = ButtonStyle(
-    backgroundColor: WidgetStatePropertyAll<Color>(cinemaButton),
-    foregroundColor: WidgetStatePropertyAll<Color>(cinemaFontWhite),
-    shape: WidgetStatePropertyAll<OutlinedBorder>(
-        RoundedRectangleBorder(borderRadius: BorderRadius.zero)));
+  backgroundColor: WidgetStatePropertyAll<Color>(cinemaButton),
+  foregroundColor: WidgetStatePropertyAll<Color>(cinemaFontWhite),
+  shape: WidgetStatePropertyAll<OutlinedBorder>(
+      RoundedRectangleBorder(borderRadius: BorderRadius.zero)),
+);

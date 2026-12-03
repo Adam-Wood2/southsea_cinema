@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/firebase_options.dart';
+import 'package:southsea_cinema/views/auth_view.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
@@ -135,7 +136,8 @@ class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
         '/': (context) => const HomeView(),
         '/basket': (context) => const BasketView(),
         '/settings': (context) =>
-            SettingsView(onThemeModeSaved: _updateThemeMode)
+            SettingsView(onThemeModeSaved: _updateThemeMode),
+        '/auth': (context) => const AuthView()
       },
     );
   }

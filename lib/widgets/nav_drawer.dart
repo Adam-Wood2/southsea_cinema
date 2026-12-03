@@ -1,8 +1,27 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/widgets/account_button.dart';
 
 class NavDrawer extends StatelessWidget {
   const NavDrawer({super.key});
+
+  Widget _header(User? currentUser) {
+    List<Widget> widgets = [];
+    if (currentUser != null) {
+      widgets.add(Text(currentUser.email!));
+    }
+    widgets.add(AccountButton());
+
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: widgets,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -10,42 +29,48 @@ class NavDrawer extends StatelessWidget {
     final Color surfaceColor = theme.colorScheme.surface;
     final Color textColor = theme.colorScheme.onSurface;
 
-    return Drawer(
-      backgroundColor: surfaceColor,
-      child: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            Container(
-              height: 60,
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              color: surfaceColor,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return StreamBuilder(
+        stream: AuthRepository.instance.watchAuthState(),
+        builder: (context, asyncSnapshot) {
+          User? currentUser = asyncSnapshot.data;
+          return Drawer(
+            backgroundColor: surfaceColor,
+            child: SafeArea(
+              child: ListView(
+                padding: EdgeInsets.zero,
                 children: [
-                  Expanded(
-                    child: Text(
-                      appTitle,
-                      style: cinemaHeaderStyle.copyWith(color: textColor),
-                      overflow: TextOverflow.ellipsis,
+                  Container(
+                    height: 60,
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    color: surfaceColor,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            appTitle,
+                            style: cinemaHeaderStyle.copyWith(color: textColor),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: cinemaBrand),
+                          onPressed: () {
+                            Navigator.pop(context);
+                          },
+                        ),
+                      ],
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: cinemaBrand),
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                  ),
+                  _header(currentUser),
+                  const DrawerTile(title: 'Home', route: '/'),
+                  const DrawerTile(title: 'My Basket', route: '/basket'),
+                  const DrawerTile(title: 'My Settings', route: '/settings'),
                 ],
               ),
             ),
-            const DrawerTile(title: 'Home', route: '/'),
-            const DrawerTile(title: 'My Basket', route: '/basket'),
-            const DrawerTile(title: 'My Settings', route: '/settings'),
-          ],
-        ),
-      ),
-    );
+          );
+        });
   }
 }
 
