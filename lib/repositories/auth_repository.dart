@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 class AuthRepository {
   AuthRepository._internal();
 
-  static final AuthRepository _instance = AuthRepository._internal();
+  static final AuthRepository instance = AuthRepository._internal();
 
   FirebaseAuth? _auth;
 
