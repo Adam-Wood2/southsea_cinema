@@ -82,6 +82,14 @@ class _AuthViewState extends State<AuthView> {
         _errorMessage = AuthRepository.instance.getErrorMessage(error);
         _isSubmitting = false;
       });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _errorMessage = "Could not complete sign-in: $error";
+        _isSubmitting = false;
+      });
     }
   }
 
@@ -132,6 +140,7 @@ class _AuthViewState extends State<AuthView> {
               ),
               TextField(
                 controller: _passwordController,
+                obscureText: true,
                 decoration: const InputDecoration(
                     border: OutlineInputBorder(), labelText: "Password"),
               ),
