@@ -98,8 +98,9 @@ class DrawerTile extends StatelessWidget {
           }
         }
 
-        if (currentRoute != route) {
-          Navigator.pushNamed(context, route!);
+        final String? destinationRoute = route;
+        if (destinationRoute != null && currentRoute != destinationRoute) {
+          Navigator.pushNamed(context, destinationRoute);
         }
       },
     );

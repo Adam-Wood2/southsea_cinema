@@ -1,3 +1,4 @@
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,12 +6,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:southsea_cinema/main.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 
 const String testPrefDarkMode = "user_dark_mode";
 
 void main() {
   setUp(() {
+    AuthRepository.instance.setAuth(MockFirebaseAuth());
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
 
@@ -122,7 +125,8 @@ void main() {
       );
     });
 
-    testWidgets("saving the theme switch persists and reports the selected mode",
+    testWidgets(
+        "saving the theme switch persists and reports the selected mode",
         (WidgetTester tester) async {
       ThemeMode? savedThemeMode;
       await tester.pumpWidget(MaterialApp(
@@ -191,5 +195,4 @@ void main() {
       expect(switchWidget.value, isTrue);
     });
   });
-
 }
