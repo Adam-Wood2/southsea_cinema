@@ -1,22 +1,28 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/constants.dart';
+import 'package:southsea_cinema/firebase_options.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 
 bool isSupportPlatform() {
   if (kIsWeb) {
-    return false;
+    return true;
   } else if (defaultTargetPlatform == TargetPlatform.android) {
     return true;
   }
   return false;
 }
 
-void main() {
+Future<void> main() async {
   if (isSupportPlatform()) {
+    WidgetsFlutterBinding.ensureInitialized();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     runApp(const SouthseaCinemaApp());
   } else {
     runApp(const UnsupportedPlatformApp());
