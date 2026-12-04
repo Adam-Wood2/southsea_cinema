@@ -1,24 +1,50 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:southsea_cinema/main.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/movie_repository.dart';
+import 'package:southsea_cinema/repositories/settings_repository.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 
-const String testPrefDarkMode = "user_dark_mode";
+const String testUserId = "settings-test-user";
 
 void main() {
+  late FakeFirebaseFirestore settingsFirestore;
+
   setUp(() {
     AuthRepository.instance.setAuth(MockFirebaseAuth());
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
-
+    settingsFirestore = FakeFirebaseFirestore();
+    SettingsRepository.instance.setFirestore(settingsFirestore);
+    MovieRepository.instance
+      ..setFirestore(FakeFirebaseFirestore())
+      ..clearCache();
     rootBundle.clear();
   });
+
+  tearDown(() {
+    MovieRepository.instance
+      ..setFirestore(null)
+      ..clearCache();
+  });
+
+  void signIn() {
+    AuthRepository.instance.setAuth(
+      MockFirebaseAuth(
+        signedIn: true,
+        mockUser: MockUser(uid: testUserId, email: "test@email.com"),
+      ),
+    );
+  }
+
+  Future<void> seedSettings(Map<String, dynamic> data) {
+    return settingsFirestore
+        .collection("users")
+        .doc(testUserId)
+        .set(data);
+  }
 
   group("SettingsView tests", () {
     testWidgets("SettingsView displays form fields and switches",
@@ -35,6 +61,7 @@ void main() {
     testWidgets(
         "Filling in fields and toggling switch, then saving, updates state",
         (WidgetTester tester) async {
+      signIn();
       await tester.pumpWidget(const MaterialApp(home: SettingsView()));
 
       final Finder addressField =
@@ -58,11 +85,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text("Settings saved"), findsOneWidget);
 
-      final SharedPreferencesAsync prefs = SharedPreferencesAsync();
-      expect(await prefs.getString(prefAddress), "test address");
-      expect(await prefs.getString(prefEmail), "test email");
-      expect(await prefs.getString(prefPatronNumber), "1234");
-      expect(await prefs.getBool(prefNewsletter), isTrue);
+      final Map<String, dynamic>? savedSettings =
+          (await settingsFirestore.collection("users").doc(testUserId).get())
+              .data();
+      expect(savedSettings?["address"], "test address");
+      expect(savedSettings?["email"], "test email");
+      expect(savedSettings?["patronNumber"], "1234");
+      expect(savedSettings?["receiveNewsletter"], isTrue);
 
       //recreate screen to ensure inputs stay
       await tester.pumpWidget(const SizedBox.shrink());
@@ -79,12 +108,12 @@ void main() {
 
     testWidgets("SettingsView pre-fills saved settings on opening",
         (WidgetTester tester) async {
-      SharedPreferencesAsyncPlatform.instance =
-          InMemorySharedPreferencesAsync.withData(<String, Object>{
-        prefAddress: "test address",
-        prefEmail: "test@email.com",
-        prefPatronNumber: "1234",
-        prefNewsletter: true
+      signIn();
+      await seedSettings(<String, dynamic>{
+        "address": "test address",
+        "email": "test@email.com",
+        "patronNumber": "1234",
+        "receiveNewsletter": true,
       });
 
       await tester.pumpWidget(const MaterialApp(home: SettingsView()));
@@ -111,10 +140,8 @@ void main() {
 
     testWidgets("theme switch loads the saved light mode",
         (WidgetTester tester) async {
-      SharedPreferencesAsyncPlatform.instance =
-          InMemorySharedPreferencesAsync.withData(<String, Object>{
-        testPrefDarkMode: false,
-      });
+      signIn();
+      await seedSettings(<String, dynamic>{"isDarkMode": false});
 
       await tester.pumpWidget(const MaterialApp(home: SettingsView()));
       await tester.pumpAndSettle();
@@ -129,6 +156,7 @@ void main() {
         "saving the theme switch persists and reports the selected mode",
         (WidgetTester tester) async {
       ThemeMode? savedThemeMode;
+      signIn();
       await tester.pumpWidget(MaterialApp(
         home: SettingsView(
           onThemeModeSaved: (ThemeMode themeMode) {
@@ -143,8 +171,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(savedThemeMode, ThemeMode.light);
-      final SharedPreferencesAsync prefs = SharedPreferencesAsync();
-      expect(await prefs.getBool(testPrefDarkMode), isFalse);
+      final Map<String, dynamic>? savedSettings =
+          (await settingsFirestore.collection("users").doc(testUserId).get())
+              .data();
+      expect(savedSettings?["isDarkMode"], isFalse);
     });
   });
 
@@ -171,12 +201,12 @@ void main() {
     testWidgets(
         "SettingsView loads pre-filled values when navigated to from HomeView",
         (WidgetTester tester) async {
-      SharedPreferencesAsyncPlatform.instance =
-          InMemorySharedPreferencesAsync.withData(<String, Object>{
-        prefAddress: "test address",
-        prefEmail: "test@email.com",
-        prefPatronNumber: "1234",
-        prefNewsletter: true
+      signIn();
+      await seedSettings(<String, dynamic>{
+        "address": "test address",
+        "email": "test@email.com",
+        "patronNumber": "1234",
+        "receiveNewsletter": true,
       });
 
       await tester.pumpWidget(const SouthseaCinemaApp());

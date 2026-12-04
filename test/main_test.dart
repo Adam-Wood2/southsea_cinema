@@ -4,24 +4,23 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/main.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
+import 'package:southsea_cinema/repositories/settings_repository.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 
-const String testPrefDarkMode = "user_dark_mode";
-
 void main() {
+  late FakeFirebaseFirestore settingsFirestore;
+
   setUp(() {
     AuthRepository.instance.setAuth(MockFirebaseAuth());
+    settingsFirestore = FakeFirebaseFirestore();
+    SettingsRepository.instance.setFirestore(settingsFirestore);
     MovieRepository.instance
       ..setFirestore(FakeFirebaseFirestore())
       ..clearCache();
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
     rootBundle.clear();
   });
 
@@ -51,10 +50,16 @@ void main() {
 
   testWidgets("SouthseaCinemaApp loads the saved light mode",
       (WidgetTester tester) async {
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.withData(<String, Object>{
-      testPrefDarkMode: false,
-    });
+    const String userId = "light-mode-user";
+    AuthRepository.instance.setAuth(
+      MockFirebaseAuth(
+        signedIn: true,
+        mockUser: MockUser(uid: userId, email: "patron@example.com"),
+      ),
+    );
+    await settingsFirestore.collection("users").doc(userId).set(
+      <String, dynamic>{"isDarkMode": false},
+    );
 
     await tester.pumpWidget(const SouthseaCinemaApp());
     await tester.pumpAndSettle();
@@ -65,31 +70,51 @@ void main() {
     );
   });
 
+  testWidgets("signing out restores the dark mode",
+      (WidgetTester tester) async {
+    const String userId = "light-mode-user";
+    AuthRepository.instance.setAuth(
+      MockFirebaseAuth(
+        signedIn: true,
+        mockUser: MockUser(uid: userId, email: "patron@example.com"),
+      ),
+    );
+    await settingsFirestore.collection("users").doc(userId).set(
+      <String, dynamic>{"isDarkMode": false},
+    );
+
+    await tester.pumpWidget(const SouthseaCinemaApp());
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.light,
+    );
+
+    await AuthRepository.instance.signOut();
+    await tester.pumpAndSettle();
+
+    expect(AuthRepository.instance.getCurrentUser(), isNull);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+  });
+
   testWidgets("light and dark themes define readable text colors",
       (WidgetTester tester) async {
     await tester.pumpWidget(const SouthseaCinemaApp());
     await tester.pumpAndSettle();
-    final MaterialApp darkApp = tester.widget<MaterialApp>(
+    final MaterialApp app = tester.widget<MaterialApp>(
       find.byType(MaterialApp),
     );
 
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.withData(<String, Object>{
-      testPrefDarkMode: false,
-    });
-    await tester.pumpWidget(const SouthseaCinemaApp());
-    await tester.pumpAndSettle();
-    final MaterialApp lightApp = tester.widget<MaterialApp>(
-      find.byType(MaterialApp),
-    );
-
-    expect(darkApp.darkTheme?.colorScheme.brightness, Brightness.dark);
-    expect(darkApp.darkTheme?.scaffoldBackgroundColor, cinemaBackground);
+    expect(app.darkTheme?.colorScheme.brightness, Brightness.dark);
+    expect(app.darkTheme?.scaffoldBackgroundColor, cinemaBackground);
     expect(
-        darkApp.darkTheme?.appBarTheme.titleTextStyle?.color, cinemaFontWhite);
-    expect(lightApp.theme?.colorScheme.brightness, Brightness.light);
-    expect(lightApp.theme?.scaffoldBackgroundColor, cinemaLightBackground);
-    expect(lightApp.theme?.appBarTheme.titleTextStyle?.color, cinemaFontBlack);
+        app.darkTheme?.appBarTheme.titleTextStyle?.color, cinemaFontWhite);
+    expect(app.theme?.colorScheme.brightness, Brightness.light);
+    expect(app.theme?.scaffoldBackgroundColor, cinemaLightBackground);
+    expect(app.theme?.appBarTheme.titleTextStyle?.color, cinemaFontBlack);
   });
 
   test("Android is supported", () {

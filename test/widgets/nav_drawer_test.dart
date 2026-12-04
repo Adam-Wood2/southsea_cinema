@@ -1,15 +1,16 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:southsea_cinema/main.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/movie_repository.dart';
+import 'package:southsea_cinema/repositories/settings_repository.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
 const String testUserEmail = "patron@example.com";
-const String testPrefDarkMode = "user_dark_mode";
+const String testUserId = "drawer-test-user";
 
 class RecordingNavigatorObserver extends NavigatorObserver {
   final List<Route<dynamic>> pushedRoutes = [];
@@ -23,13 +24,23 @@ class RecordingNavigatorObserver extends NavigatorObserver {
 
 void main() {
   late MockFirebaseAuth mockAuth;
+  late FakeFirebaseFirestore settingsFirestore;
 
   setUp(() {
     mockAuth = MockFirebaseAuth();
     AuthRepository.instance.setAuth(mockAuth);
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
+    settingsFirestore = FakeFirebaseFirestore();
+    SettingsRepository.instance.setFirestore(settingsFirestore);
+    MovieRepository.instance
+      ..setFirestore(FakeFirebaseFirestore())
+      ..clearCache();
     rootBundle.clear();
+  });
+
+  tearDown(() {
+    MovieRepository.instance
+      ..setFirestore(null)
+      ..clearCache();
   });
 
   Widget buildTestApp({List<NavigatorObserver> navigatorObservers = const []}) {
@@ -265,6 +276,12 @@ void main() {
 
     testWidgets("saving settings through the drawer updates the root theme",
         (WidgetTester tester) async {
+      mockAuth = MockFirebaseAuth(
+        signedIn: true,
+        mockUser: MockUser(uid: testUserId, email: testUserEmail),
+      );
+      AuthRepository.instance.setAuth(mockAuth);
+
       await tester.pumpWidget(const SouthseaCinemaApp());
       await tester.pumpAndSettle();
 
@@ -280,6 +297,10 @@ void main() {
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
         ThemeMode.light,
       );
+      final Map<String, dynamic>? savedSettings =
+          (await settingsFirestore.collection("users").doc(testUserId).get())
+              .data();
+      expect(savedSettings?["isDarkMode"], isFalse);
     });
   });
 }

@@ -1,9 +1,8 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/main.dart';
 import 'package:southsea_cinema/models/booking.dart';
@@ -40,8 +39,9 @@ const Movie testMovie2 = Movie(
 void main() {
   setUp(() async {
     AuthRepository.instance.setAuth(MockFirebaseAuth());
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
+    MovieRepository.instance
+      ..setFirestore(FakeFirebaseFirestore())
+      ..clearCache();
     rootBundle.clear();
     CartRepository.instance.clear();
     sqfliteFfiInit();
@@ -54,6 +54,9 @@ void main() {
 
   tearDown(() async {
     await CinemaDatabase.instance.close();
+    MovieRepository.instance
+      ..setFirestore(null)
+      ..clearCache();
   });
   group("BasketView tests", () {
     testWidgets(

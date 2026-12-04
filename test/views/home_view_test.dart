@@ -1,19 +1,17 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:southsea_cinema/main.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/repositories/cart_repository.dart';
+import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/movie_listing.dart';
 import 'package:southsea_cinema/widgets/movie_card.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
-
-const String themePreferenceKey = "user_dark_mode";
 
 const Movie themeTestMovie = Movie(
   id: "theme-test",
@@ -30,21 +28,20 @@ const Movie themeTestMovie = Movie(
 void main() {
   setUp(() {
     AuthRepository.instance.setAuth(MockFirebaseAuth());
-
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
+    MovieRepository.instance
+      ..setFirestore(FakeFirebaseFirestore())
+      ..clearCache();
     rootBundle.clear();
     CartRepository.instance.clear();
   });
 
-  Future<ThemeData> loadTheme(WidgetTester tester, ThemeMode mode) async {
-    if (mode == ThemeMode.light) {
-      SharedPreferencesAsyncPlatform.instance =
-          InMemorySharedPreferencesAsync.withData(<String, Object>{
-        themePreferenceKey: false,
-      });
-    }
+  tearDown(() {
+    MovieRepository.instance
+      ..setFirestore(null)
+      ..clearCache();
+  });
 
+  Future<ThemeData> loadTheme(WidgetTester tester, ThemeMode mode) async {
     await tester.pumpWidget(const SouthseaCinemaApp());
     await tester.pumpAndSettle();
 

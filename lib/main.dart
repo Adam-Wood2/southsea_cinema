@@ -1,9 +1,14 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/firebase_options.dart';
+import 'package:southsea_cinema/models/user_settings.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/settings_repository.dart';
 import 'package:southsea_cinema/views/auth_view.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/home_view.dart';
@@ -55,25 +60,54 @@ class SouthseaCinemaApp extends StatefulWidget {
   State<SouthseaCinemaApp> createState() => _SouthseaCinemaAppState();
 }
 
+
 class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
   ThemeMode _themeMode = ThemeMode.dark;
+  StreamSubscription<User?>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
-    _loadThemeMode();
+    final User? currentUser = AuthRepository.instance.getCurrentUser();
+    if (currentUser != null) {
+      _loadCloudThemeMode(currentUser.uid);
+    }
+    final Stream<User?> authStream = AuthRepository.instance.watchAuthState();
+    _authSubscription = authStream.listen((User? user) {
+      if (user != null) {
+        _loadCloudThemeMode(user.uid);
+      } else {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _themeMode = ThemeMode.dark;
+        });
+      }
+    });
   }
 
-  Future<void> _loadThemeMode() async {
-    final SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    final bool? useDarkMode = await prefs.getBool(prefDarkMode);
+  @override
+  void dispose() {
+    final StreamSubscription<User?>? subscription = _authSubscription;
+    if (subscription != null) {
+      subscription.cancel();
+    }
+    super.dispose();
+  }
 
-    if (!mounted || useDarkMode == null) {
+  Future<void> _loadCloudThemeMode(String userID) async {
+    final UserSettings? cloudSettings =
+        await SettingsRepository.instance.loadSettings(userID);
+    if (!mounted || AuthRepository.instance.getCurrentUser()?.uid != userID) {
       return;
     }
-
+    bool nextUseDarkMode = true;
+    if (cloudSettings != null) {
+      nextUseDarkMode = cloudSettings.isDarkMode;
+    }
     setState(() {
-      _themeMode = useDarkMode ? ThemeMode.dark : ThemeMode.light;
+      _themeMode = nextUseDarkMode ? ThemeMode.dark : ThemeMode.light;
     });
   }
 

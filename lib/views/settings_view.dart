@@ -1,14 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/constants.dart';
+import 'package:southsea_cinema/models/user_settings.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/settings_repository.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 import 'package:southsea_cinema/widgets/square_button.dart';
-
-const String prefAddress = "user_address";
-const String prefEmail = "user_email";
-const String prefPatronNumber = "user_patron_number";
-const String prefNewsletter = "user_newsletter";
-const String prefDarkMode = "user_dark_mode";
 
 class SettingsView extends StatefulWidget {
   final ValueChanged<ThemeMode>? onThemeModeSaved;
@@ -29,49 +26,56 @@ class _SettingsViewState extends State<SettingsView> {
   bool _useDarkMode = true;
   String _confirmationMessage = "";
 
+  final User? currentUser = AuthRepository.instance.getCurrentUser();
+
   Future<void> _loadSettings() async {
-    final SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    final String? savedAddress = await prefs.getString(prefAddress);
-    final String? savedEmail = await prefs.getString(prefEmail);
-    final String? savedPatronNumber = await prefs.getString(prefPatronNumber);
-    final bool? savedNewsletter = await prefs.getBool(prefNewsletter);
-    final bool? savedDarkMode = await prefs.getBool(prefDarkMode);
-
-    String address = "";
-    if (savedAddress != null) {
-      address = savedAddress;
+    if (currentUser == null) {
+      setState(() {
+        _emailController.text = "";
+        _addressController.text = "";
+        _patronNumberController.text = "";
+        _receiveNewsletter = false;
+        if (widget.onThemeModeSaved == null) {
+          _useDarkMode = true;
+        }
+      });
+      return;
     }
 
-    String email = "";
-    if (savedEmail != null) {
-      email = savedEmail;
+    String emailText = "";
+    String addressText = "";
+    String patronNumberText = "";
+    bool newsletterValue = false;
+    bool darkModeValue = true;
+
+    final UserSettings? cloudSettings =
+        await SettingsRepository.instance.loadSettings(currentUser!.uid);
+    if (cloudSettings != null) {
+      emailText = cloudSettings.email;
+      addressText = cloudSettings.address;
+      patronNumberText = cloudSettings.patronNumber;
+      newsletterValue = cloudSettings.receiveNewsletter;
+      darkModeValue = cloudSettings.isDarkMode;
     }
 
-    String patronNumber = "";
-    if (savedPatronNumber != null) {
-      patronNumber = savedPatronNumber;
+    final String? authEmail = currentUser!.email;
+    if (emailText.isEmpty && authEmail != null && authEmail.isNotEmpty) {
+      emailText = authEmail;
     }
-
-    bool newsletter = false;
-    if (savedNewsletter != null) {
-      newsletter = savedNewsletter;
-    }
-
-    bool darkMode = true;
-    if (savedDarkMode != null) {
-      darkMode = savedDarkMode;
-    }
-
     if (!mounted) {
       return;
     }
     setState(() {
-      _addressController.text = address;
-      _emailController.text = email;
-      _patronNumberController.text = patronNumber;
-      _receiveNewsletter = newsletter;
-      _useDarkMode = darkMode;
+      _addressController.text = addressText;
+      _emailController.text = emailText;
+      _patronNumberController.text = patronNumberText;
+      _receiveNewsletter = newsletterValue;
+      _useDarkMode = darkModeValue;
     });
+    final ValueChanged<ThemeMode>? onThemeModeSaved = widget.onThemeModeSaved;
+    if (onThemeModeSaved != null) {
+      onThemeModeSaved(_useDarkMode ? ThemeMode.dark : ThemeMode.light);
+    }
   }
 
   @override
@@ -92,18 +96,29 @@ class _SettingsViewState extends State<SettingsView> {
   }
 
   Future<void> _saveSettings() async {
+    final User? currentUser = AuthRepository.instance.getCurrentUser();
+    if (currentUser == null) {
+      setState(() {
+        _confirmationMessage = "You must be signed in to save settings";
+      });
+      return;
+    }
+
     final String address = _addressController.text.trim();
     final String email = _emailController.text.trim();
     final String patronNumber = _patronNumberController.text.trim();
-
-    final SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    await prefs.setString(prefAddress, address);
-    await prefs.setString(prefEmail, email);
-    await prefs.setString(prefPatronNumber, patronNumber);
-    await prefs.setBool(prefNewsletter, _receiveNewsletter);
-    await prefs.setBool(prefDarkMode, _useDarkMode);
     widget.onThemeModeSaved
         ?.call(_useDarkMode ? ThemeMode.dark : ThemeMode.light);
+
+    final UserSettings settings = UserSettings(
+      address: address,
+      email: email,
+      patronNumber: patronNumber,
+      receiveNewsletter: _receiveNewsletter,
+      isDarkMode: _useDarkMode,
+    );
+
+    await SettingsRepository.instance.saveSettings(currentUser.uid, settings);
 
     if (!mounted) {
       return;
