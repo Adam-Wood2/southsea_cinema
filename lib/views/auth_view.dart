@@ -41,6 +41,43 @@ class _AuthViewState extends State<AuthView> {
     });
   }
 
+  void _signInWithGoogle() async {
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = "";
+    });
+
+    try {
+      await AuthRepository.instance.signInWithGoogle();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSubmitting = false;
+      });
+
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _errorMessage = AuthRepository.instance.getErrorMessage(error);
+        _isSubmitting = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _errorMessage = "Could not complete sign-in: $error";
+        _isSubmitting = false;
+      });
+    }
+  }
+
   Future<void> _submitForm() async {
     final String email = _emailController.text.trim();
     final String password = _passwordController.text.trim();
@@ -147,6 +184,11 @@ class _AuthViewState extends State<AuthView> {
               const SizedBox(height: 16),
               errorWidget,
               actionWidget,
+              const SizedBox(height: 8),
+              SquareButton(
+                  label: "Sign in with Google",
+                  onPressed: _signInWithGoogle,
+                  icon: Icon(Icons.login)),
               const SizedBox(height: 8),
               SquareButton(label: toggleLabel, onPressed: _toggleMode)
             ],

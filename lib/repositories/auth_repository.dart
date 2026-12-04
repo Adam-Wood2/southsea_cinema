@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthRepository {
   AuthRepository._internal();
@@ -47,6 +48,18 @@ class AuthRepository {
       email: email,
       password: password,
     );
+    return credential.user;
+  }
+
+  Future<User?> signInWithGoogle({bool isWeb = kIsWeb}) async {
+    final FirebaseAuth authInstance = auth;
+    final GoogleAuthProvider provider = GoogleAuthProvider();
+    final UserCredential credential;
+    if (isWeb) {
+      credential = await authInstance.signInWithPopup(provider);
+    } else {
+      credential = await authInstance.signInWithProvider(provider);
+    }
     return credential.user;
   }
 
