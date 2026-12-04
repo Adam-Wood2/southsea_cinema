@@ -26,7 +26,7 @@ class _HomeViewState extends State<HomeView> {
   Future<void> _loadMovies() async {
     try {
       final MovieRepository repository = MovieRepository.instance;
-      final List<Movie> movies = await repository.loadMoviesFromAsset();
+      final List<Movie> movies = await repository.loadMoviesFromFirestore();
       if (!mounted) {
         return;
       }

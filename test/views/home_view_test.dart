@@ -30,6 +30,7 @@ const Movie themeTestMovie = Movie(
 void main() {
   setUp(() {
     AuthRepository.instance.setAuth(MockFirebaseAuth());
+
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     rootBundle.clear();

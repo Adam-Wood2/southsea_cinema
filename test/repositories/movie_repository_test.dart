@@ -1,19 +1,40 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final MovieRepository repository = MovieRepository.instance;
+  late FakeFirebaseFirestore firestore;
+
+  setUpAll(() async {
+    setupFirebaseCoreMocks();
+    await Firebase.initializeApp();
+  });
+
+  setUp(() {
+    firestore = FakeFirebaseFirestore();
+    repository.setFirestore(firestore);
+    repository.clearCache();
+  });
+
+  tearDown(() {
+    repository.setFirestore(null);
+    repository.clearCache();
+  });
+
   group("Movie Repository unit tests", () {
     test("getMovies returns two movies", () {
-      final MovieRepository repository = MovieRepository.instance;
       final List<Movie> movies = repository.getMovies();
 
       expect(movies.length, 2);
     });
 
     test("getMovies contains valid movies", () {
-      final MovieRepository repository = MovieRepository.instance;
       final List<Movie> movies = repository.getMovies();
 
       final Movie eeaao = movies[0];
@@ -48,7 +69,6 @@ void main() {
     });
 
     test("getMovieByID returns matching movie when id exists", () {
-      final MovieRepository repository = MovieRepository.instance;
       final Movie? movie = repository.getMovieById("everything-everywhere");
 
       expect(movie, isNotNull);
@@ -56,14 +76,12 @@ void main() {
     });
 
     test("getMovieById returns null when id does not exist", () {
-      final MovieRepository repository = MovieRepository.instance;
       final Movie? movie = repository.getMovieById("terminator");
 
       expect(movie, isNull);
     });
 
     test("loadMoviesFromAsset reads the bundled JSON list", () async {
-      final MovieRepository repository = MovieRepository.instance;
       final List<Movie> movies = await repository.loadMoviesFromAsset();
 
       expect(movies.length, 3);
@@ -74,6 +92,48 @@ void main() {
       expect(movies[2].id, "bullet-train");
       expect(movies[2].price, 10.0);
       expect(movies[2].imagePath, "assets/images/bullet_train_poster.jpg");
+    });
+
+    test("firestore falls back to the default Firebase instance", () {
+      repository.setFirestore(null);
+
+      expect(repository.firestore, same(FirebaseFirestore.instance));
+    });
+
+    test("loadMoviesFromFirestore seeds an empty collection", () async {
+      final List<Movie> movies = await repository.loadMoviesFromFirestore();
+      final QuerySnapshot<Map<String, dynamic>> snapshot =
+          await firestore.collection("movies").get();
+
+      expect(movies, hasLength(3));
+      expect(snapshot.docs, hasLength(3));
+      expect(
+          snapshot.docs.map((document) => document.id),
+          containsAll(
+              <String>["everything-everywhere", "dracula", "bullet-train"]));
+    });
+
+    test("loadMoviesFromFirestore reads existing documents", () async {
+      await firestore.collection("movies").doc("existing-movie").set(
+        <String, dynamic>{
+          "id": "existing-movie",
+          "name": "Existing Movie",
+          "releaseYear": 2024,
+          "ageRating": "PG",
+          "description": "Already stored in Firestore.",
+          "price": 8.5,
+          "date": "Saturday 24 Oct",
+          "time": "19:00 - 21:00",
+          "imagePath": "assets/images/existing_movie.jpg",
+        },
+      );
+
+      final List<Movie> movies = await repository.loadMoviesFromFirestore();
+
+      expect(movies, hasLength(1));
+      expect(movies.single.id, "existing-movie");
+      expect(movies.single.name, "Existing Movie");
+      expect(movies.single.price, 8.5);
     });
   });
 }

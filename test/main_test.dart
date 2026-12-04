@@ -1,3 +1,4 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/main.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 
 const String testPrefDarkMode = "user_dark_mode";
@@ -15,12 +17,18 @@ const String testPrefDarkMode = "user_dark_mode";
 void main() {
   setUp(() {
     AuthRepository.instance.setAuth(MockFirebaseAuth());
+    MovieRepository.instance
+      ..setFirestore(FakeFirebaseFirestore())
+      ..clearCache();
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     rootBundle.clear();
   });
 
   tearDown(() {
+    MovieRepository.instance
+      ..setFirestore(null)
+      ..clearCache();
     debugDefaultTargetPlatformOverride = null;
   });
 
