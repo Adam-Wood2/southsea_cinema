@@ -186,6 +186,11 @@ class _AuthViewState extends State<AuthView> {
               actionWidget,
               const SizedBox(height: 8),
               SquareButton(
+                  label: "Sign in with email link",
+                  onPressed: () {
+                    // Implement email link sign-in functionality here
+                  }),
+              SquareButton(
                   label: "Sign in with Google",
                   onPressed: _signInWithGoogle,
                   icon: Icon(Icons.login)),

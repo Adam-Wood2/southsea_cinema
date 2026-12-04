@@ -1,10 +1,33 @@
 import 'dart:convert';
 
-import 'package:southsea_cinema/models/movie.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
+import 'package:southsea_cinema/models/movie.dart';
 
 class MovieRepository {
+  MovieRepository._internal();
+
+  static final MovieRepository instance = MovieRepository._internal();
+
+  FirebaseFirestore? _firestore;
   List<Movie>? _cachedMovies;
+
+  void setFirestore(FirebaseFirestore? firestore) {
+    _firestore = firestore;
+  }
+
+  void clearCache() {
+    _cachedMovies = null;
+  }
+
+  FirebaseFirestore get firestore {
+    final FirebaseFirestore? existingFirestore = _firestore;
+    if (existingFirestore != null) {
+      return existingFirestore;
+    } else {
+      return FirebaseFirestore.instance;
+    }
+  }
 
   List<Movie> getMovies() {
     final List<Movie>? cachedMovies = _cachedMovies;
