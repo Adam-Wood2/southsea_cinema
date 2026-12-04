@@ -24,9 +24,8 @@ class MovieRepository {
     final FirebaseFirestore? existingFirestore = _firestore;
     if (existingFirestore != null) {
       return existingFirestore;
-    } else {
-      return FirebaseFirestore.instance;
     }
+    return FirebaseFirestore.instance;
   }
 
   List<Movie> getMovies() {
@@ -87,6 +86,34 @@ class MovieRepository {
       loadedMovies.add(movie);
     }
 
+    _cachedMovies = loadedMovies;
+    return loadedMovies;
+  }
+
+  Future<List<Movie>> loadMoviesFromFirestore() async {
+    final CollectionReference<Map<String, dynamic>> moviesCollection =
+        firestore.collection("movies");
+    final QuerySnapshot<Map<String, dynamic>> snapshot =
+        await moviesCollection.get();
+
+    if (snapshot.docs.isEmpty) {
+      final List<Movie> seededMovies = await loadMoviesFromAsset();
+      for (final Movie movie in seededMovies) {
+        final DocumentReference<Map<String, dynamic>> movieDocument =
+            moviesCollection.doc(movie.id);
+        final Map<String, dynamic> movieData = movie.toJson();
+        await movieDocument.set(movieData);
+      }
+      return seededMovies;
+    }
+
+    final List<Movie> loadedMovies = [];
+    for (final QueryDocumentSnapshot<Map<String, dynamic>> document
+        in snapshot.docs) {
+      final Map<String, dynamic> documentData = document.data();
+      final Movie movie = Movie.fromJson(documentData);
+      loadedMovies.add(movie);
+    }
     _cachedMovies = loadedMovies;
     return loadedMovies;
   }

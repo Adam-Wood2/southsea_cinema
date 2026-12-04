@@ -6,14 +6,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group("Movie Repository unit tests", () {
     test("getMovies returns two movies", () {
-      final MovieRepository repository = MovieRepository();
+      final MovieRepository repository = MovieRepository.instance;
       final List<Movie> movies = repository.getMovies();
 
       expect(movies.length, 2);
     });
 
     test("getMovies contains valid movies", () {
-      final MovieRepository repository = MovieRepository();
+      final MovieRepository repository = MovieRepository.instance;
       final List<Movie> movies = repository.getMovies();
 
       final Movie eeaao = movies[0];
@@ -48,7 +48,7 @@ void main() {
     });
 
     test("getMovieByID returns matching movie when id exists", () {
-      final MovieRepository repository = MovieRepository();
+      final MovieRepository repository = MovieRepository.instance;
       final Movie? movie = repository.getMovieById("everything-everywhere");
 
       expect(movie, isNotNull);
@@ -56,14 +56,14 @@ void main() {
     });
 
     test("getMovieById returns null when id does not exist", () {
-      final MovieRepository repository = MovieRepository();
+      final MovieRepository repository = MovieRepository.instance;
       final Movie? movie = repository.getMovieById("terminator");
 
       expect(movie, isNull);
     });
 
     test("loadMoviesFromAsset reads the bundled JSON list", () async {
-      final MovieRepository repository = MovieRepository();
+      final MovieRepository repository = MovieRepository.instance;
       final List<Movie> movies = await repository.loadMoviesFromAsset();
 
       expect(movies.length, 3);

@@ -104,7 +104,7 @@ void main() {
 
     testWidgets("Items loaded from JSON are added to the basket correctly",
         (WidgetTester tester) async {
-      MovieRepository repository = MovieRepository();
+      MovieRepository repository = MovieRepository.instance;
       final List<Movie> movies = await repository.loadMoviesFromAsset();
 
       CartItem item = CartItem(movie: movies[2], quantity: 3);

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
-import 'package:southsea_cinema/widgets/nav_drawer.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/widgets/movie_card.dart';
+import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
 class HomeView extends StatefulWidget {
   const HomeView({super.key});
@@ -25,7 +25,7 @@ class _HomeViewState extends State<HomeView> {
 
   Future<void> _loadMovies() async {
     try {
-      final MovieRepository repository = MovieRepository();
+      final MovieRepository repository = MovieRepository.instance;
       final List<Movie> movies = await repository.loadMoviesFromAsset();
       if (!mounted) {
         return;
